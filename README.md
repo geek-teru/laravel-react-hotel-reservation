@@ -7,7 +7,7 @@
 
 ```
 .
-├── api/                    API（Laravel 12 / PHP 8.4）（予定）
+├── api/                    API（Laravel 12 / PHP 8.4）
 ├── web/                    画面（React Router v7 / TypeScript / Tailwind CSS v4）（予定）
 ├── docker/db/init/         Postgres の初回起動時に流す SQL（テスト用 DB の作成）
 ├── docker-compose.yml      ローカルのミドルウェア
