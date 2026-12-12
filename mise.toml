@@ -1,0 +1,5 @@
+[tools]
+node = "26.15.0"                 # LTS。mise ls-remote node で確認
+
+[env]
+_.file = ".env"                  # .env を自動で読み込む
