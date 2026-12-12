@@ -1,0 +1,20 @@
+# env
+.env
+.env.*
+!.env.example
+
+# PHP / Laravel（細かいものは api/.gitignore）
+api/vendor/
+
+# Node / React Router / Cloudflare
+node_modules/
+web/build/
+web/.react-router/
+.wrangler/
+.dev.vars
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
