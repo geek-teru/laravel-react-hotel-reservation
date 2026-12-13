@@ -16,5 +16,19 @@ services:
       timeout: 3s
       retries: 10
 
+  api:
+    build:
+      context: ./api
+      target: dev
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./api:/app                # ソースをマウント（vendor/ も api/ 側に置く）
+    environment:
+      DB_HOST: db                 # api/.env の値より優先
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   db-data:
