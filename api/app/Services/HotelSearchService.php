@@ -20,6 +20,8 @@ class HotelSearchService
     /** 日程未指定のときに最安料金を探す日数（今日から）。 */
     public const UNDATED_DAYS = 30;
 
+    public function __construct(private readonly AvailabilityService $availability) {}
+
     /**
      * @return LengthAwarePaginator<int, Hotel>
      */
@@ -29,7 +31,7 @@ class HotelSearchService
         $priceColumn = $dated ? 'min_total_price' : 'min_price_per_night';
 
         $prices = $dated
-            ? $this->minTotalPrices($request->checkin(), $request->checkout(), $request->nights(), $request->adults(), $request->rooms())
+            ? $this->minTotalPrices($request->checkin(), $request->checkout(), $request->adults(), $request->rooms())
             : $this->minPricesPerNight();
 
         $query = Hotel::query()
@@ -56,30 +58,9 @@ class HotelSearchService
      * 宿泊日すべてに料金があり、空室が rooms 室以上ある（プラン, 客室タイプ）の合計料金の、宿ごとの最安。
      * 合計料金 = 宿泊日の1室1泊の料金の和 × rooms。
      */
-    private function minTotalPrices(CarbonImmutable $checkin, CarbonImmutable $checkout, int $nights, int $adults, int $rooms): QueryBuilder
+    private function minTotalPrices(CarbonImmutable $checkin, CarbonImmutable $checkout, int $adults, int $rooms): QueryBuilder
     {
-        $guestsPerRoom = (int) ceil($adults / $rooms);
-
-        $candidates = DB::table('rates')
-            ->join('plans', 'plans.id', '=', 'rates.plan_id')
-            ->join('plan_room_type', function ($join) {
-                $join->on('plan_room_type.plan_id', '=', 'rates.plan_id')
-                    ->on('plan_room_type.room_type_id', '=', 'rates.room_type_id');
-            })
-            ->join('room_types', 'room_types.id', '=', 'rates.room_type_id')
-            ->join('room_inventories', function ($join) {
-                $join->on('room_inventories.room_type_id', '=', 'rates.room_type_id')
-                    ->on('room_inventories.stay_date', '=', 'rates.stay_date');
-            })
-            ->where('plans.is_published', true)
-            ->where('room_types.capacity_min', '<=', $guestsPerRoom)
-            ->where('room_types.capacity_max', '>=', $guestsPerRoom)
-            ->whereRaw('room_inventories.total_rooms - room_inventories.reserved_rooms >= ?', [$rooms])
-            ->where('rates.stay_date', '>=', $checkin->toDateString())
-            ->where('rates.stay_date', '<', $checkout->toDateString())
-            ->groupBy('plans.hotel_id', 'rates.plan_id', 'rates.room_type_id')
-            ->havingRaw('count(*) = ?', [$nights])
-            ->selectRaw('plans.hotel_id, sum(rates.price) * ? as total_price', [$rooms]);
+        $candidates = $this->availability->sellableCombinations($checkin, $checkout, $adults, $rooms);
 
         return DB::query()
             ->fromSub($candidates, 'candidates')

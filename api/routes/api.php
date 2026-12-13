@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\HotelController;
+use App\Http\Controllers\HotelPlanController;
 use App\Http\Controllers\HotelSearchController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -9,6 +11,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/health', HealthController::class);
 
 Route::get('/hotels', HotelSearchController::class);
+Route::get('/hotels/{hotel}', [HotelController::class, 'show'])->whereNumber('hotel');
+Route::get('/hotels/{hotel}/plans', [HotelPlanController::class, 'index'])->whereNumber('hotel');
 Route::get('/areas', AreaController::class);
 
 Route::get('/user', function (Request $request) {
