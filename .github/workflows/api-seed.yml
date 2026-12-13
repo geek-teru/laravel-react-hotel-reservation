@@ -1,0 +1,50 @@
+name: api-seed
+
+# 本番（Neon）にデモデータ（DemoSeeder）を流す。手動実行だけ。
+# DemoSeeder は何度流しても壊れず、再実行で在庫・料金が今日から 90 日先まで延びる。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: api
+
+    env:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      # マイグレーション・シードは Neon の direct（pooler を通さない）接続文字列。sslmode=require
+      DB_URL: ${{ secrets.DB_URL_DIRECT }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_pgsql, pgsql, mbstring, intl, bcmath
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --no-dev --no-interaction --no-progress --prefer-dist
+
+      - name: Prepare .env
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Seed demo data
+        run: php artisan db:seed --class=DemoSeeder --force
