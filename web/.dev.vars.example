@@ -1,0 +1,3 @@
+# ローカル開発用の環境変数。cp .dev.vars.example .dev.vars で作る
+# API（Laravel）の接続先。make api-dev で起動したもの
+API_BASE_URL=http://localhost:8000
