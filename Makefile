@@ -34,8 +34,9 @@ test: ## テスト（api は hotel_test DB を使う。api の起動中に実行
 	docker compose exec api php artisan test
 	cd web && npm run test
 
-lint: ## 静的解析（api は Pint。Larastan は後続タスクで追加。web は ESLint・Prettier・型）
+lint: ## 静的解析（api は Pint・Larastan、web は ESLint・Prettier・型）
 	docker compose exec api ./vendor/bin/pint --test
+	docker compose exec api ./vendor/bin/phpstan analyse --memory-limit=1G
 	cd web && npm run lint && npm run format:check && npm run typecheck
 
 fmt: ## 整形（api は Pint、web は Prettier）
