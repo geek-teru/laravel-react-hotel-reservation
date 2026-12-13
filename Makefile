@@ -1,7 +1,7 @@
 -include .env
 export
 
-.PHONY: up down api-setup api-dev web-dev migrate seed test lint fmt
+.PHONY: up down api-setup api-dev web-setup web-dev migrate seed test lint fmt
 
 up: ## Postgres を起動
 	docker compose up -d --wait db
@@ -17,8 +17,12 @@ api-setup: ## API の初回準備（.env・composer install・APP_KEY）
 api-dev: ## API を起動（http://localhost:8000/api/health）。初回は make api-setup
 	docker compose up --build api
 
-web-dev: ## UI を起動（後続タスクで実装）
-	@echo "TODO: cd web && npm run dev"
+web-setup: ## UI の初回準備（.dev.vars・npm install）
+	test -f web/.dev.vars || cp web/.dev.vars.example web/.dev.vars
+	cd web && npm install
+
+web-dev: ## UI を起動（http://localhost:5173）。初回は make web-setup
+	cd web && npm run dev
 
 migrate: ## マイグレーションを適用（api の起動中に実行）
 	docker compose exec api php artisan migrate
@@ -26,11 +30,14 @@ migrate: ## マイグレーションを適用（api の起動中に実行）
 seed: ## シードデータを投入（api の起動中に実行）
 	docker compose exec api php artisan db:seed
 
-test: ## テスト（api は hotel_test DB を使う。web は後続タスクで追加）
+test: ## テスト（api は hotel_test DB を使う。api の起動中に実行）
 	docker compose exec api php artisan test
+	cd web && npm run test
 
-lint: ## 静的解析（api は Pint。Larastan・web は後続タスクで追加）
+lint: ## 静的解析（api は Pint。Larastan は後続タスクで追加。web は ESLint・Prettier・型）
 	docker compose exec api ./vendor/bin/pint --test
+	cd web && npm run lint && npm run format:check && npm run typecheck
 
-fmt: ## 整形（api は Pint。web は後続タスクで追加）
+fmt: ## 整形（api は Pint、web は Prettier）
 	docker compose exec api ./vendor/bin/pint
+	cd web && npm run format
