@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * 宿泊プラン。plan_room_type で売る客室タイプを決める。
@@ -57,6 +58,16 @@ class Plan extends Model
     public function roomTypes(): BelongsToMany
     {
         return $this->belongsToMany(RoomType::class);
+    }
+
+    /**
+     * 客室タイプ・宿泊日ごとの料金。
+     *
+     * @return HasMany<Rate, $this>
+     */
+    public function rates(): HasMany
+    {
+        return $this->hasMany(Rate::class);
     }
 
     /**
