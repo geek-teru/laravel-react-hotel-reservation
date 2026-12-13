@@ -8,7 +8,7 @@ use App\Http\Controllers\HealthController;
 use App\Http\Controllers\HotelController;
 use App\Http\Controllers\HotelPlanController;
 use App\Http\Controllers\HotelSearchController;
-use Illuminate\Http\Request;
+use App\Http\Controllers\MeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class);
@@ -24,6 +24,8 @@ Route::prefix('auth')->group(function () {
     Route::post('/logout', LogoutController::class)->middleware(['auth:sanctum', 'abilities:member']);
 });
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+Route::middleware(['auth:sanctum', 'abilities:member'])->group(function () {
+    Route::get('/me', [MeController::class, 'show']);
+    Route::patch('/me', [MeController::class, 'update']);
+    Route::put('/me/password', [MeController::class, 'updatePassword']);
+});
