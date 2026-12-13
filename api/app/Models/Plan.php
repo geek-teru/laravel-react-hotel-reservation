@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * 宿泊プラン。plan_room_type で売る客室タイプを決める。
+ *
+ * @property MealType $meal_type
  */
 class Plan extends Model
 {
