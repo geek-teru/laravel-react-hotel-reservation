@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Admin\MeController as AdminMeController;
+use App\Http\Controllers\Admin\PlanController as AdminPlanController;
+use App\Http\Controllers\Admin\RoomTypeController as AdminRoomTypeController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
@@ -46,5 +48,9 @@ Route::prefix('admin')->group(function () {
     Route::middleware(['auth:sanctum', EnsureStaff::class])->group(function () {
         Route::post('/auth/logout', [AdminAuthController::class, 'logout']);
         Route::get('/me', AdminMeController::class);
+
+        // 他の宿の行は Policy で 404
+        Route::apiResource('room-types', AdminRoomTypeController::class)->whereNumber('room_type');
+        Route::apiResource('plans', AdminPlanController::class)->whereNumber('plan');
     });
 });
