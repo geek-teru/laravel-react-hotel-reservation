@@ -45,9 +45,11 @@ function PlanHeader({
 
 /** 日程ありのとき: 空室のあるプランごとに、客室タイプ・合計料金・残り室数と「予約へ進む」 */
 export function AvailablePlanList({
+  hotelId,
   items,
   meta,
 }: {
+  hotelId: number;
   items: PlanAvailability[];
   meta: PlanAvailabilityMeta;
 }) {
@@ -87,7 +89,7 @@ export function AvailablePlanList({
                   <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-5">
                     <Price amount={item.total_price} label={priceLabel} />
                     <Link
-                      to={reservationHref(item, meta)}
+                      to={reservationHref(hotelId, item, meta)}
                       className={buttonClass({ className: "w-full sm:w-auto" })}
                     >
                       予約へ進む

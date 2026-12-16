@@ -253,6 +253,7 @@ export default function HotelDetailPage({ loaderData }: Route.ComponentProps) {
 
             {availability?.ok && availability.data.length > 0 && (
               <AvailablePlanList
+                hotelId={hotel.id}
                 items={availability.data}
                 meta={availability.meta}
               />
