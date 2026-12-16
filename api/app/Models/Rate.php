@@ -6,9 +6,12 @@ use Database\Factories\RateFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * プラン × 客室タイプ × 宿泊日の料金（1室1泊、税込の円）。行がある日だけ販売する。
+ *
+ * @property Carbon $stay_date
  */
 class Rate extends Model
 {
