@@ -1,41 +1,47 @@
-import { env } from "cloudflare:workers";
+import { Link } from "react-router";
 
-import { createApiClient } from "~/lib/api/client";
-import { checkHealth } from "~/lib/api/health";
+import { buttonClass } from "~/components/ui/button-class";
+import { SITE } from "~/lib/site";
 
 import type { Route } from "./+types/home";
 
 export function meta(_: Route.MetaArgs) {
   return [
-    { title: "ホテル予約サイト" },
-    { name: "description", content: "高級ホテル・旅館の予約サイト" },
+    { title: `${SITE.name} | 高級ホテル・旅館の予約` },
+    { name: "description", content: SITE.description },
   ];
 }
 
-// 疎通確認のための仮のトップ。画面のストーリーで置き換える
-export async function loader() {
-  return { health: await checkHealth(createApiClient(env)) };
-}
-
-export default function Home({ loaderData }: Route.ComponentProps) {
-  const { health } = loaderData;
+// トップの骨組み。検索フォームとエリア一覧は「トップ・検索結果画面の追加」で入れる
+export default function Home() {
   return (
-    <main className="mx-auto max-w-xl px-4 py-16">
-      <h1 className="text-2xl font-bold">ホテル予約サイト</h1>
-      <section className="mt-8 rounded border border-gray-200 p-4 dark:border-gray-700">
-        <h2 className="font-semibold">API の疎通確認</h2>
-        <p className="mt-2 text-sm">
-          GET /api/health:{" "}
-          {health.ok ? (
-            <span className="font-mono text-green-700 dark:text-green-400">
-              {health.status}
-            </span>
-          ) : (
-            <span className="font-mono text-red-700 dark:text-red-400">
-              NG（{health.error}）
-            </span>
-          )}
-        </p>
+    <main>
+      <section className="relative isolate overflow-hidden bg-ink-900 text-ivory-50">
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgba(201,171,100,0.25),transparent_60%),linear-gradient(160deg,#182136_0%,#0b1120_100%)]"
+        />
+        <div className="mx-auto flex max-w-6xl flex-col items-start px-4 py-24 sm:px-6 sm:py-36">
+          <p className="text-xs tracking-[0.4em] text-gold-300">
+            {SITE.nameEn}
+          </p>
+          <h1 className="mt-6 text-3xl leading-snug tracking-luxe sm:text-5xl">
+            {SITE.tagline}
+          </h1>
+          <p className="mt-6 max-w-xl text-sm leading-loose text-ink-100 sm:text-base">
+            全国の厳選された高級ホテル・旅館から、空室とプランを探して予約できます。
+          </p>
+          <Link
+            to="/search"
+            className={buttonClass({
+              variant: "inverse",
+              size: "lg",
+              className: "mt-10",
+            })}
+          >
+            宿を探す
+          </Link>
+        </div>
       </section>
     </main>
   );

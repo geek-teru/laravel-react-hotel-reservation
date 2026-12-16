@@ -1,16 +1,57 @@
 @import "tailwindcss" source(".");
 
+/*
+ * デザインテーマ: 落ち着いた高級感（濃紺・生成り・金系のアクセント）。
+ * 見出しは明朝系（Noto Serif JP）、本文は Noto Sans JP。
+ * 色は用途の名前で持ち、コンポーネントでは bg-ink / text-gold などで使う。
+ */
 @theme {
   --font-sans:
-    "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
-    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    "Noto Sans JP", ui-sans-serif, system-ui, "Hiragino Kaku Gothic ProN",
+    "Yu Gothic", sans-serif;
+  --font-serif:
+    "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", ui-serif, serif;
+
+  /* 濃紺（ヘッダー・フッター・主要ボタン） */
+  --color-ink-50: #f2f4f8;
+  --color-ink-100: #dde2ec;
+  --color-ink-200: #b6c0d4;
+  --color-ink-300: #8796b4;
+  --color-ink-400: #5b6d92;
+  --color-ink-500: #3d4f74;
+  --color-ink-600: #2c3b5a;
+  --color-ink-700: #212d46;
+  --color-ink-800: #182136;
+  --color-ink-900: #111827;
+  --color-ink-950: #0b1120;
+
+  /* 生成り（背景） */
+  --color-ivory-50: #fdfcf9;
+  --color-ivory-100: #f8f5ee;
+  --color-ivory-200: #efe9dc;
+  --color-ivory-300: #e2d9c5;
+
+  /* 金系のアクセント（線・強調・価格） */
+  --color-gold-300: #dcc68f;
+  --color-gold-400: #c9ab64;
+  --color-gold-500: #b08f45;
+  --color-gold-600: #8f7234;
+  --color-gold-700: #6d5627;
+
+  /* 本文の文字色 */
+  --color-body: #2b2b2b;
+  --color-muted: #6b6b6b;
+
+  --tracking-luxe: 0.12em;
 }
 
 html,
 body {
-  @apply bg-white dark:bg-gray-950;
+  @apply bg-ivory-50 font-sans text-body antialiased;
+}
 
-  @media (prefers-color-scheme: dark) {
-    color-scheme: dark;
-  }
+h1,
+h2,
+h3 {
+  @apply font-serif;
 }

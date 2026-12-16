@@ -1,11 +1,16 @@
 import {
   isRouteErrorResponse,
+  Link,
   Links,
   Meta,
   Outlet,
   Scripts,
   ScrollRestoration,
 } from "react-router";
+
+import { Footer } from "~/components/layout/Footer";
+import { Header } from "~/components/layout/Header";
+import { buttonClass } from "~/components/ui/button-class";
 
 import type { Route } from "./+types/root";
 import "./app.css";
@@ -19,7 +24,7 @@ export const links: Route.LinksFunction = () => [
   },
   {
     rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;500;600&display=swap",
   },
 ];
 
@@ -32,8 +37,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Meta />
         <Links />
       </head>
-      <body>
-        {children}
+      <body className="flex min-h-screen flex-col">
+        <Header />
+        <div className="flex-1">{children}</div>
+        <Footer />
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -46,27 +53,36 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Oops!";
-  let details = "An unexpected error occurred.";
+  let title = "エラーが発生しました";
+  let details = "申し訳ありません。時間をおいてもう一度お試しください。";
+  let status: number | undefined;
   let stack: string | undefined;
 
   if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Error";
-    details =
-      error.status === 404
-        ? "The requested page could not be found."
-        : error.statusText || details;
+    status = error.status;
+    if (error.status === 404) {
+      title = "ページが見つかりません";
+      details = "お探しのページは移動または削除された可能性があります。";
+    }
   } else if (import.meta.env.DEV && error && error instanceof Error) {
     details = error.message;
     stack = error.stack;
   }
 
   return (
-    <main className="pt-16 p-4 container mx-auto">
-      <h1>{message}</h1>
-      <p>{details}</p>
+    <main className="mx-auto max-w-2xl px-4 py-24 text-center sm:px-6">
+      {status && (
+        <p className="font-serif text-5xl tracking-luxe text-gold-500">
+          {status}
+        </p>
+      )}
+      <h1 className="mt-4 text-2xl tracking-wider text-ink-900">{title}</h1>
+      <p className="mt-4 text-sm leading-relaxed text-muted">{details}</p>
+      <Link to="/" className={buttonClass({ className: "mt-10" })}>
+        トップへ戻る
+      </Link>
       {stack && (
-        <pre className="w-full p-4 overflow-x-auto">
+        <pre className="mt-10 w-full overflow-x-auto rounded-sm bg-ink-950 p-4 text-left text-xs text-ivory-100">
           <code>{stack}</code>
         </pre>
       )}
