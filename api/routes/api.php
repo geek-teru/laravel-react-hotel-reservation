@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\Admin\AuthController as AdminAuthController;
+use App\Http\Controllers\Admin\InventoryController as AdminInventoryController;
 use App\Http\Controllers\Admin\MeController as AdminMeController;
 use App\Http\Controllers\Admin\PlanController as AdminPlanController;
+use App\Http\Controllers\Admin\RateController as AdminRateController;
 use App\Http\Controllers\Admin\RoomTypeController as AdminRoomTypeController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\Auth\LoginController;
@@ -52,5 +54,11 @@ Route::prefix('admin')->group(function () {
         // 他の宿の行は Policy で 404
         Route::apiResource('room-types', AdminRoomTypeController::class)->whereNumber('room_type');
         Route::apiResource('plans', AdminPlanController::class)->whereNumber('plan');
+
+        // 在庫・料金は期間・曜日指定で一括 upsert。他の宿の客室タイプ・プランは入力の検証で 422
+        Route::get('/inventories', [AdminInventoryController::class, 'index']);
+        Route::put('/inventories', [AdminInventoryController::class, 'update']);
+        Route::get('/rates', [AdminRateController::class, 'index']);
+        Route::put('/rates', [AdminRateController::class, 'update']);
     });
 });
