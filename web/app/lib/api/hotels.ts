@@ -126,3 +126,115 @@ export function groupAreasByPrefecture(
     areas: list,
   }));
 }
+
+/** 客室タイプ（宿詳細・空室照会の room_type） */
+export interface RoomType {
+  id: number;
+  name: string;
+  description: string | null;
+  capacity_min: number;
+  capacity_max: number;
+  size_sqm: number | null;
+  bed_type: string | null;
+  image_url: string | null;
+}
+
+/** プランの概要 */
+export interface Plan {
+  id: number;
+  name: string;
+  description: string | null;
+  meal_type: string;
+  meal_type_label: string;
+  cancellation_policy: string | null;
+}
+
+/** GET /api/hotels/{id}（data の中身） */
+export interface HotelDetail {
+  id: number;
+  name: string;
+  description: string | null;
+  hotel_type: HotelType;
+  prefecture: string;
+  area: string;
+  address: string;
+  checkin_time: string;
+  checkout_time: string;
+  main_image_url: string | null;
+  images: Array<{ id: number; url: string; caption: string | null }>;
+  room_types: RoomType[];
+  plans: Array<Plan & { room_type_ids: number[] }>;
+}
+
+/** GET /api/hotels/{id}/plans の1件（予約できるプラン × 客室タイプ） */
+export interface PlanAvailability {
+  plan: Plan;
+  room_type: RoomType;
+  total_price: number;
+  remaining_rooms: number;
+  nightly_prices: Array<{ stay_date: string; price_per_room: number }>;
+}
+
+export interface PlanAvailabilityMeta {
+  checkin: string;
+  checkout: string;
+  nights: number;
+  adults: number;
+  rooms: number;
+}
+
+export type PlanAvailabilityResponse =
+  | { ok: true; data: PlanAvailability[]; meta: PlanAvailabilityMeta }
+  | { ok: false; errors: FieldErrors };
+
+/** 宿詳細（GET /api/hotels/{id}）。見つからなければ null、それ以外の失敗は ApiError を投げる */
+export async function getHotel(
+  api: ApiClient,
+  hotelId: number,
+): Promise<HotelDetail | null> {
+  const path = `/api/hotels/${hotelId}`;
+  const res = await api.fetch(path, { method: "GET" });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new ApiError(res.status, path);
+  const body = (await res.json()) as { data: HotelDetail };
+  return body.data;
+}
+
+/**
+ * 宿の空室のあるプラン × 客室タイプと合計料金（GET /api/hotels/{id}/plans）。
+ * params は checkin / checkout / adults / rooms。422 は errors として返し、それ以外の失敗は ApiError を投げる
+ */
+export async function listPlanAvailability(
+  api: ApiClient,
+  hotelId: number,
+  params: URLSearchParams,
+): Promise<PlanAvailabilityResponse> {
+  const qs = params.toString();
+  const path = `/api/hotels/${hotelId}/plans${qs ? `?${qs}` : ""}`;
+  const res = await api.fetch(path, { method: "GET" });
+
+  if (res.status === 422) {
+    const body = (await res.json()) as { errors?: Record<string, string[]> };
+    return { ok: false, errors: toFieldErrors(body.errors ?? {}) };
+  }
+  if (!res.ok) throw new ApiError(res.status, path);
+
+  const body = (await res.json()) as {
+    data: PlanAvailability[];
+    meta: PlanAvailabilityMeta;
+  };
+  return { ok: true, data: body.data, meta: body.meta };
+}
+
+/** 空室照会の結果をプランごとにまとめる（API の並び順を保つ） */
+export function groupAvailabilityByPlan(
+  items: PlanAvailability[],
+): Array<{ plan: Plan; rooms: PlanAvailability[] }> {
+  const groups = new Map<number, { plan: Plan; rooms: PlanAvailability[] }>();
+  for (const item of items) {
+    const group = groups.get(item.plan.id) ?? { plan: item.plan, rooms: [] };
+    group.rooms.push(item);
+    groups.set(item.plan.id, group);
+  }
+  return [...groups.values()];
+}
