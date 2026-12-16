@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\DB;
  * - 在庫・料金は無い日だけ足す（既存の行は書き換えないので、予約済みの室数や手で直した料金は残る）
  * - 再実行すると、その日から 90 日先まで在庫・料金が延びる
  * - 本番でも流すので faker は使わない（composer install --no-dev では入らない）
+ * - 各宿にデモスタッフを 1 名作る（staff{宿の番号}@hotel-demo.test）。パスワードは config('app.demo_staff_password')。
+ *   すでにいるスタッフは書き換えない（変えたパスワードは残る）
  */
 class DemoSeeder extends Seeder
 {
@@ -139,6 +141,11 @@ class DemoSeeder extends Seeder
             ],
         );
 
+        $hotel->staffUsers()->firstOrCreate(
+            ['email' => self::staffEmail($no)],
+            ['name' => "{$definition['name']} スタッフ", 'password' => (string) config('app.demo_staff_password')],
+        );
+
         foreach (['外観', 'ロビー', '大浴場・スパ'] as $sort => $caption) {
             $hotel->images()->updateOrCreate(
                 ['sort_order' => $sort],
@@ -222,6 +229,14 @@ class DemoSeeder extends Seeder
         foreach (array_chunk($rates, 1000) as $chunk) {
             DB::table('rates')->insertOrIgnore($chunk);
         }
+    }
+
+    /**
+     * デモスタッフのメールアドレス。$no は HOTELS の 1 始まりの番号。
+     */
+    public static function staffEmail(int $no): string
+    {
+        return "staff{$no}@hotel-demo.test";
     }
 
     /**
