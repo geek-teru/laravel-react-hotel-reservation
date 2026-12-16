@@ -23,12 +23,14 @@ export function roomSpec(room: RoomType): string {
     .join(" / ");
 }
 
-/** 予約画面へのリンク（予約画面は会員・予約画面のストーリーで作る） */
+/** 予約画面（/reservations/new）へのリンク */
 export function reservationHref(
+  hotelId: number,
   item: Pick<PlanAvailability, "plan" | "room_type">,
   meta: PlanAvailabilityMeta,
 ): string {
   const params = new URLSearchParams({
+    hotel_id: String(hotelId),
     plan_id: String(item.plan.id),
     room_type_id: String(item.room_type.id),
     checkin: meta.checkin,

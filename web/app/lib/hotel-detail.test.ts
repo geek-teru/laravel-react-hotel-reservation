@@ -36,13 +36,13 @@ describe("roomSpec", () => {
 });
 
 describe("reservationHref", () => {
-  it("プラン・客室・日程・人数・室数を付けた /reservations/new", () => {
+  it("宿・プラン・客室・日程・人数・室数を付けた /reservations/new", () => {
     const item = {
       plan: { id: 7 },
       room_type: { id: 12 },
     } as unknown as PlanAvailability;
     expect(
-      reservationHref(item, {
+      reservationHref(3, item, {
         checkin: "2027-01-20",
         checkout: "2027-01-22",
         nights: 2,
@@ -50,7 +50,7 @@ describe("reservationHref", () => {
         rooms: 1,
       }),
     ).toBe(
-      "/reservations/new?plan_id=7&room_type_id=12&checkin=2027-01-20&checkout=2027-01-22&adults=2&rooms=1",
+      "/reservations/new?hotel_id=3&plan_id=7&room_type_id=12&checkin=2027-01-20&checkout=2027-01-22&adults=2&rooms=1",
     );
   });
 });

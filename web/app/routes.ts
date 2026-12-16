@@ -7,4 +7,9 @@ export default [
   route("signup", "routes/signup.tsx"),
   route("login", "routes/login.tsx"),
   route("logout", "routes/logout.tsx"),
+  route("reservations/new", "routes/reservations.new.tsx"),
+  route(
+    "reservations/:code/complete",
+    "routes/reservations.$code.complete.tsx",
+  ),
 ] satisfies RouteConfig;
