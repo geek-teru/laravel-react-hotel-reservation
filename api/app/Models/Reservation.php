@@ -91,6 +91,15 @@ class Reservation extends Model
     }
 
     /**
+     * キャンセルを受け付けるか。確定済みで、チェックイン日の前日まで（日本時間）。
+     */
+    public function isCancellable(): bool
+    {
+        return $this->status === ReservationStatus::Confirmed
+            && $this->checkin_date->toDateString() > today('Asia/Tokyo')->toDateString();
+    }
+
+    /**
      * URL では id でなく予約番号で引く。
      */
     public function getRouteKeyName(): string

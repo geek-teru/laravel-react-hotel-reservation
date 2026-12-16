@@ -9,6 +9,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * 予約1件。宿・プラン・客室タイプの名前は予約時点の写し、料金は予約時点で確定した内訳。
+ * 内訳（nightly_prices）とキャンセル規定（cancellation_policy）は、nights / plan を読み込んだときだけ含める（一覧では省く）。
  *
  * @property Reservation $resource
  */
@@ -41,6 +42,9 @@ class ReservationResource extends JsonResource
                 ])
                 ->values()
                 ->all()),
+            'cancellable' => $reservation->isCancellable(),
+            // キャンセル料は計算せず、プランのキャンセル規定を表示するだけ（詳細とキャンセルの応答に含める）
+            'cancellation_policy' => $this->whenLoaded('plan', fn () => $reservation->plan->cancellation_policy),
             'guest_name' => $reservation->guest_name,
             'guest_phone' => $reservation->guest_phone,
             'requests' => $reservation->requests,
