@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\StaffUser;
 use App\Models\User;
 
 return [
@@ -42,6 +43,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // 宿のスタッフ。Sanctum のトークンのうち、持ち主が StaffUser のものだけを通す（EnsureStaff で使う）
+        'staff' => [
+            'driver' => 'sanctum',
+            'provider' => 'staff_users',
+        ],
     ],
 
     /*
@@ -65,6 +72,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'staff_users' => [
+            'driver' => 'eloquent',
+            'model' => StaffUser::class,
         ],
 
         // 'users' => [

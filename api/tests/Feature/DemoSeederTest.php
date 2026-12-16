@@ -6,10 +6,12 @@ use App\Models\Plan;
 use App\Models\Rate;
 use App\Models\RoomInventory;
 use App\Models\RoomType;
+use App\Models\StaffUser;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
 
@@ -26,6 +28,7 @@ function demoCounts(): array
         'plan_room_type' => DB::table('plan_room_type')->count(),
         'inventories' => RoomInventory::count(),
         'rates' => Rate::count(),
+        'staff_users' => StaffUser::count(),
     ];
 }
 
@@ -66,6 +69,24 @@ it('何度流しても重複せず、在庫・料金の既存の行を書き換�
     expect(demoCounts())->toBe($before)
         ->and($inventory->fresh()->reserved_rooms)->toBe(1)
         ->and($rate->fresh()->price)->toBe(12345);
+});
+
+it('各宿にデモスタッフを 1 名作り、流し直してもパスワードを書き換えない', function () {
+    config(['app.demo_staff_password' => 'demo-pass-123']);
+    $this->seed(DemoSeeder::class);
+
+    expect(StaffUser::count())->toBe(20)
+        ->and(StaffUser::query()->distinct()->count('hotel_id'))->toBe(20);
+
+    $staff = StaffUser::query()->where('email', DemoSeeder::staffEmail(1))->sole();
+    expect($staff->hotel->name)->toBe('箱根 翠霞亭')
+        ->and(Hash::check('demo-pass-123', $staff->password))->toBeTrue();
+
+    $staff->update(['password' => 'changed-pass-456']);
+    $this->seed(DemoSeeder::class);
+
+    expect(StaffUser::count())->toBe(20)
+        ->and(Hash::check('changed-pass-456', $staff->fresh()->password))->toBeTrue();
 });
 
 it('日を変えて流し直すと、90 日先まで在庫・料金が延びる', function () {

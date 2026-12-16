@@ -69,6 +69,14 @@ class Hotel extends Model
     }
 
     /**
+     * @return HasMany<StaffUser, $this>
+     */
+    public function staffUsers(): HasMany
+    {
+        return $this->hasMany(StaffUser::class);
+    }
+
+    /**
      * 公開中の宿だけに絞る。
      *
      * @param  Builder<Hotel>  $query

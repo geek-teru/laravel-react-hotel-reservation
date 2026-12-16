@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\AuthController as AdminAuthController;
+use App\Http\Controllers\Admin\MeController as AdminMeController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
@@ -10,6 +12,7 @@ use App\Http\Controllers\HotelPlanController;
 use App\Http\Controllers\HotelSearchController;
 use App\Http\Controllers\MeController;
 use App\Http\Controllers\ReservationController;
+use App\Http\Middleware\EnsureStaff;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class);
@@ -34,4 +37,14 @@ Route::middleware(['auth:sanctum', 'abilities:member'])->group(function () {
     Route::post('/reservations', [ReservationController::class, 'store']);
     Route::get('/reservations/{reservation}', [ReservationController::class, 'show']);
     Route::post('/reservations/{reservation}/cancel', [ReservationController::class, 'cancel']);
+});
+
+// 宿のスタッフ向けの管理 API。会員のトークンは EnsureStaff で 403 になる
+Route::prefix('admin')->group(function () {
+    Route::post('/auth/login', [AdminAuthController::class, 'login'])->middleware('throttle:admin-login');
+
+    Route::middleware(['auth:sanctum', EnsureStaff::class])->group(function () {
+        Route::post('/auth/logout', [AdminAuthController::class, 'logout']);
+        Route::get('/me', AdminMeController::class);
+    });
 });

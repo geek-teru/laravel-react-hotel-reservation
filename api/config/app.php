@@ -123,4 +123,16 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Demo Staff Password
+    |--------------------------------------------------------------------------
+    |
+    | DemoSeeder が作るデモスタッフ（staff{N}@hotel-demo.test）の初期パスワード。
+    | ポートフォリオで管理画面を試してもらうためのもので、既存のスタッフは書き換えない。
+    |
+    */
+
+    'demo_staff_password' => env('DEMO_STAFF_PASSWORD', 'password'),
+
 ];
