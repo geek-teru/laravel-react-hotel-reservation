@@ -12,4 +12,9 @@ export default [
     "reservations/:code/complete",
     "routes/reservations.$code.complete.tsx",
   ),
+  route("mypage", "routes/mypage.tsx", [
+    index("routes/mypage._index.tsx"),
+    route("reservations", "routes/mypage.reservations.tsx"),
+    route("reservations/:code", "routes/mypage.reservations.$code.tsx"),
+  ]),
 ] satisfies RouteConfig;
