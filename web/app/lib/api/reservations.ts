@@ -1,6 +1,6 @@
 import { withToken } from "./auth";
 import { ApiError, type ApiClient } from "./client";
-import type { FieldErrors } from "./hotels";
+import type { FieldErrors, PageMeta } from "./hotels";
 
 /** 予約の状態（API の ReservationStatus と同じ値） */
 export type ReservationStatus = "confirmed" | "cancelled";
@@ -158,6 +158,92 @@ export async function getReservation(
   if (!res.ok) throw new ApiError(res.status, path);
   const body = (await res.json()) as { data: Reservation };
   return body.data;
+}
+
+/** 予約一覧の絞り込み（API の ListReservationsRequest と同じ値） */
+export const RESERVATION_LIST_STATUSES = [
+  "upcoming",
+  "past",
+  "cancelled",
+] as const;
+export type ReservationListStatus = (typeof RESERVATION_LIST_STATUSES)[number];
+
+/** 予約一覧のタブの表示名 */
+export const RESERVATION_LIST_LABELS: Record<ReservationListStatus, string> = {
+  upcoming: "今後の予約",
+  past: "過去の予約",
+  cancelled: "キャンセル",
+};
+
+/** クエリの status を読む。無い・知らない値なら upcoming（API の既定と同じ） */
+export function parseListStatus(value: string | null): ReservationListStatus {
+  return (RESERVATION_LIST_STATUSES as readonly string[]).includes(value ?? "")
+    ? (value as ReservationListStatus)
+    : "upcoming";
+}
+
+export interface ReservationList {
+  data: Reservation[];
+  meta: PageMeta;
+}
+
+/**
+ * 自分の予約の一覧（GET /api/reservations?status=&page=）。内訳は含まない。
+ * 401 とそれ以外の失敗は ApiError を投げる
+ */
+export async function listReservations(
+  api: ApiClient,
+  token: string,
+  status: ReservationListStatus,
+  page = 1,
+): Promise<ReservationList> {
+  const params = new URLSearchParams({ status });
+  if (page > 1) params.set("page", String(page));
+  const path = `/api/reservations?${params}`;
+  const res = await api.fetch(path, withToken(token, { method: "GET" }));
+  if (!res.ok) throw new ApiError(res.status, path);
+  const body = (await res.json()) as ReservationList;
+  return { data: body.data, meta: body.meta };
+}
+
+/**
+ * キャンセルの結果。
+ * - not_found: 予約が無い（他人の予約を含む 404）
+ * - not_cancellable: キャンセル済み・チェックイン当日以降（409）。理由は message
+ */
+export type CancelReservationResult =
+  | { ok: true; reservation: Reservation }
+  | { ok: false; reason: "not_found" }
+  | { ok: false; reason: "not_cancellable"; message: string };
+
+const NOT_CANCELLABLE_MESSAGE = "この予約はキャンセルできません。";
+
+/**
+ * 予約をキャンセルする（POST /api/reservations/{code}/cancel）。
+ * 404・409 は結果として返す。401 とそれ以外の失敗は ApiError を投げる
+ */
+export async function cancelReservation(
+  api: ApiClient,
+  token: string,
+  code: string,
+): Promise<CancelReservationResult> {
+  const path = `/api/reservations/${encodeURIComponent(code)}/cancel`;
+  const res = await api.fetch(path, withToken(token, { method: "POST" }));
+  if (res.status === 404) return { ok: false, reason: "not_found" };
+  if (res.status === 409) {
+    const body = (await res.json().catch(() => ({}))) as { message?: string };
+    return {
+      ok: false,
+      reason: "not_cancellable",
+      message:
+        body.message && JAPANESE.test(body.message)
+          ? body.message
+          : NOT_CANCELLABLE_MESSAGE,
+    };
+  }
+  if (!res.ok) throw new ApiError(res.status, path);
+  const body = (await res.json()) as { data: Reservation };
+  return { ok: true, reservation: body.data };
 }
 
 /** 宿泊者の入力（画面のフォームの値） */

@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { ApiError, type ApiClient } from "./client";
 import {
+  cancelReservation,
   createReservation,
+  listReservations,
+  parseListStatus,
   getReservation,
   translateReservationMessage,
   validateGuest,
@@ -164,5 +167,107 @@ describe("validateGuest", () => {
     expect(
       validateGuest({ guest_name: "a", guest_phone: "", requests: "" }),
     ).toEqual({ guest_phone: "電話番号を入力してください。" });
+  });
+});
+
+describe("listReservations", () => {
+  const meta = {
+    current_page: 2,
+    last_page: 3,
+    per_page: 10,
+    total: 25,
+    from: 11,
+    to: 20,
+  };
+
+  it("status と page をクエリに付け、一覧と meta を返す", async () => {
+    const calls: Call[] = [];
+    const api = clientResponding(
+      () => json({ data: [reservation], meta, links: {} }),
+      calls,
+    );
+    expect(await listReservations(api, "1|abc", "past", 2)).toEqual({
+      data: [reservation],
+      meta,
+    });
+    expect(calls[0].path).toBe("/api/reservations?status=past&page=2");
+    expect(new Headers(calls[0].init?.headers).get("Authorization")).toBe(
+      "Bearer 1|abc",
+    );
+  });
+
+  it("1ページ目は page を付けない", async () => {
+    const calls: Call[] = [];
+    const api = clientResponding(() => json({ data: [], meta }), calls);
+    await listReservations(api, "t", "upcoming");
+    expect(calls[0].path).toBe("/api/reservations?status=upcoming");
+  });
+
+  it("401 は ApiError を投げる", async () => {
+    const api = clientResponding(() => json({}, 401));
+    await expect(listReservations(api, "t", "upcoming")).rejects.toMatchObject({
+      status: 401,
+    });
+  });
+});
+
+describe("parseListStatus", () => {
+  it("知っている値はそのまま、それ以外は upcoming", () => {
+    expect(parseListStatus("past")).toBe("past");
+    expect(parseListStatus("cancelled")).toBe("cancelled");
+    expect(parseListStatus("unknown")).toBe("upcoming");
+    expect(parseListStatus(null)).toBe("upcoming");
+  });
+});
+
+describe("cancelReservation", () => {
+  it("200 なら予約を返し、POST で送る", async () => {
+    const calls: Call[] = [];
+    const api = clientResponding(() => json({ data: reservation }), calls);
+    expect(await cancelReservation(api, "t", "R7K2M9QX")).toEqual({
+      ok: true,
+      reservation,
+    });
+    expect(calls[0].path).toBe("/api/reservations/R7K2M9QX/cancel");
+    expect(calls[0].init?.method).toBe("POST");
+  });
+
+  it("409 なら API の理由を返す（英語なら既定の文言）", async () => {
+    const message = "チェックイン当日以降はキャンセルできません。";
+    expect(
+      await cancelReservation(
+        clientResponding(() => json({ message }, 409)),
+        "t",
+        "R1",
+      ),
+    ).toEqual({ ok: false, reason: "not_cancellable", message });
+    expect(
+      await cancelReservation(
+        clientResponding(() => json({ message: "Conflict" }, 409)),
+        "t",
+        "R1",
+      ),
+    ).toEqual({
+      ok: false,
+      reason: "not_cancellable",
+      message: "この予約はキャンセルできません。",
+    });
+  });
+
+  it("404 は not_found、401 は ApiError", async () => {
+    expect(
+      await cancelReservation(
+        clientResponding(() => json({}, 404)),
+        "t",
+        "R1",
+      ),
+    ).toEqual({ ok: false, reason: "not_found" });
+    await expect(
+      cancelReservation(
+        clientResponding(() => json({}, 401)),
+        "t",
+        "R1",
+      ),
+    ).rejects.toBeInstanceOf(ApiError);
   });
 });
