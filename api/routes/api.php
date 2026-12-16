@@ -30,5 +30,8 @@ Route::middleware(['auth:sanctum', 'abilities:member'])->group(function () {
     Route::patch('/me', [MeController::class, 'update']);
     Route::put('/me/password', [MeController::class, 'updatePassword']);
 
+    Route::get('/reservations', [ReservationController::class, 'index']);
     Route::post('/reservations', [ReservationController::class, 'store']);
+    Route::get('/reservations/{reservation}', [ReservationController::class, 'show']);
+    Route::post('/reservations/{reservation}/cancel', [ReservationController::class, 'cancel']);
 });
