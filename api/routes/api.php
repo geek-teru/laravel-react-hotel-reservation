@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\InventoryController as AdminInventoryController;
 use App\Http\Controllers\Admin\MeController as AdminMeController;
 use App\Http\Controllers\Admin\PlanController as AdminPlanController;
 use App\Http\Controllers\Admin\RateController as AdminRateController;
+use App\Http\Controllers\Admin\ReservationController as AdminReservationController;
 use App\Http\Controllers\Admin\RoomTypeController as AdminRoomTypeController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\Auth\LoginController;
@@ -60,5 +61,9 @@ Route::prefix('admin')->group(function () {
         Route::put('/inventories', [AdminInventoryController::class, 'update']);
         Route::get('/rates', [AdminRateController::class, 'index']);
         Route::put('/rates', [AdminRateController::class, 'update']);
+
+        // 予約台帳（参照のみ）。他の宿の予約は 404
+        Route::get('/reservations', [AdminReservationController::class, 'index']);
+        Route::get('/reservations/{code}', [AdminReservationController::class, 'show'])->whereAlphaNumeric('code');
     });
 });
