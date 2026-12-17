@@ -1,7 +1,7 @@
 -include .env
 export
 
-.PHONY: up down api-setup api-dev web-setup web-dev migrate seed test lint fmt
+.PHONY: up down api-setup api-dev web-setup web-dev migrate seed test lint fmt e2e-setup e2e
 
 up: ## Postgres を起動
 	docker compose up -d --wait db
@@ -42,3 +42,10 @@ lint: ## 静的解析（api は Pint・Larastan、web は ESLint・Prettier・�
 fmt: ## 整形（api は Pint、web は Prettier）
 	docker compose exec api ./vendor/bin/pint
 	cd web && npm run format
+
+e2e-setup: ## E2E の初回準備（Playwright と Chromium）
+	cd e2e && npm install && npx playwright install chromium
+
+e2e: ## E2E（api の起動中に実行。web の dev サーバーは無ければ起動する）。DB（hotel）を migrate:fresh + DemoSeeder で作り直すので、手で入れたデータは消える
+	docker compose exec api php artisan migrate:fresh --seeder=DemoSeeder --force
+	cd e2e && npx playwright test

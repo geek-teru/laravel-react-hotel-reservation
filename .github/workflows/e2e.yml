@@ -1,0 +1,149 @@
+name: e2e
+
+# 予約フローの E2E（Playwright）。API（php artisan serve）と web の dev サーバーをこのジョブの中で起動し、
+# service container の Postgres を migrate:fresh + DemoSeeder で作ってから流す。
+on:
+  pull_request:
+    paths:
+      - "api/**"
+      - "web/**"
+      - "e2e/**"
+      - "mise.toml"
+      - ".github/workflows/e2e.yml"
+  push:
+    branches: [main]
+    paths:
+      - "api/**"
+      - "web/**"
+      - "e2e/**"
+      - "mise.toml"
+      - ".github/workflows/e2e.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: hotel
+          POSTGRES_PASSWORD: hotel
+          POSTGRES_DB: hotel
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hotel -d hotel"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      # api/.env の値より優先される（compose の db ではなく service container に向ける）
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: hotel
+      DB_USERNAME: hotel
+      DB_PASSWORD: hotel
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # ---- API ----
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_pgsql, pgsql, mbstring, intl, bcmath
+          coverage: none
+          tools: composer:v2
+
+      - name: Get composer cache directory
+        id: composer-cache
+        working-directory: api
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('api/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install API dependencies
+        working-directory: api
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Prepare DB (migrate:fresh + DemoSeeder)
+        working-directory: api
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan migrate:fresh --seeder=DemoSeeder --force
+
+      - name: Start API
+        working-directory: api
+        run: |
+          nohup php artisan serve --host=127.0.0.1 --port=8000 > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8000/api/health && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/api.log"
+          exit 1
+
+      # ---- web ----
+      # mise.toml は .env を読み込む設定なので、CI では .env.example から作っておく
+      - name: Prepare .env
+        run: cp .env.example .env
+
+      - uses: jdx/mise-action@v2 # mise.toml の Node を入れる
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-e2e-${{ runner.os }}-${{ hashFiles('web/package-lock.json', 'e2e/package-lock.json') }}
+          restore-keys: npm-e2e-${{ runner.os }}-
+
+      - name: Install web dependencies
+        working-directory: web
+        run: |
+          cp .dev.vars.example .dev.vars
+          npm ci
+
+      # ---- E2E ----
+      - name: Install E2E dependencies
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Typecheck E2E
+        working-directory: e2e
+        run: npm run typecheck
+
+      # web の dev サーバーは playwright.config.ts の webServer が起動する
+      - name: Run E2E
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Upload report and traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7
+
+      - name: Show API log
+        if: failure()
+        run: cat "$RUNNER_TEMP/api.log" || true
