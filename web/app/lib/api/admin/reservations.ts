@@ -77,3 +77,19 @@ export async function countAdminReservations(
   const list = await listAdminReservations(api, token, filter);
   return list.meta.total;
 }
+
+/**
+ * 予約台帳の詳細（GET /api/admin/reservations/{code}）。宿泊日ごとの内訳を含む。
+ * 他の宿の予約・存在しない予約番号は 404 の ApiError を投げる（401 / 403 も ApiError）
+ */
+export async function getAdminReservation(
+  api: ApiClient,
+  token: string,
+  code: string,
+): Promise<AdminReservation> {
+  const path = `/api/admin/reservations/${encodeURIComponent(code)}`;
+  const res = await api.fetch(path, withToken(token, { method: "GET" }));
+  if (!res.ok) throw new ApiError(res.status, path);
+  const body = (await res.json()) as { data: AdminReservation };
+  return body.data;
+}
