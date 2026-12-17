@@ -36,5 +36,7 @@ export default [
     route("admin/plans/new", "routes/admin.plans.new.tsx"),
     route("admin/plans/:id", "routes/admin.plans.$id.tsx"),
     route("admin/calendar", "routes/admin.calendar.tsx"),
+    route("admin/reservations", "routes/admin.reservations.tsx"),
+    route("admin/reservations/:code", "routes/admin.reservations.$code.tsx"),
   ]),
 ] satisfies RouteConfig;

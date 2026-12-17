@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiError, type ApiClient } from "../client";
-import { adminReservationQuery, countAdminReservations } from "./reservations";
+import {
+  adminReservationQuery,
+  countAdminReservations,
+  getAdminReservation,
+} from "./reservations";
 
 const meta = (total: number) => ({
   current_page: 1,
@@ -67,5 +71,40 @@ describe("countAdminReservations", () => {
     await expect(
       countAdminReservations(api, "9|abc", {}),
     ).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe("getAdminReservation", () => {
+  it("data を返し、予約番号をエンコードしてトークン付きで GET する", async () => {
+    const paths: string[] = [];
+    const api: ApiClient = {
+      fetch: async (path) => {
+        paths.push(path);
+        return new Response(JSON.stringify({ data: { code: "HR1" } }));
+      },
+      getJson: async () => {
+        throw new Error("unused");
+      },
+    };
+    expect(await getAdminReservation(api, "9|abc", "HR1")).toEqual({
+      code: "HR1",
+    });
+    await getAdminReservation(api, "9|abc", "a/b");
+    expect(paths).toEqual([
+      "/api/admin/reservations/HR1",
+      "/api/admin/reservations/a%2Fb",
+    ]);
+  });
+
+  it("404 は ApiError", async () => {
+    const api: ApiClient = {
+      fetch: async () => new Response(null, { status: 404 }),
+      getJson: async () => {
+        throw new Error("unused");
+      },
+    };
+    await expect(getAdminReservation(api, "9|abc", "X")).rejects.toMatchObject({
+      status: 404,
+    });
   });
 });
