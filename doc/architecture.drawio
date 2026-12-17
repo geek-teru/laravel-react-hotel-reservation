@@ -1,0 +1,30 @@
+<mxfile host="drawio">
+  <diagram id="architecture" name="構成図">
+    <mxGraphModel dx="1100" dy="560" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="560" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="cf" value="Cloudflare（workers.dev）" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;dashed=1;fillColor=#fff7ef;strokeColor=#f6821f;fontColor=#f6821f;fontStyle=1;verticalAlign=top;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="200" y="40" width="660" height="300" as="geometry"/></mxCell>
+        <mxCell id="ct" value="Cloudflare Containers" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;dashed=1;fillColor=#ffffff;strokeColor=#f6821f;fontColor=#f6821f;fontStyle=1;verticalAlign=top;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="640" y="80" width="200" height="240" as="geometry"/></mxCell>
+        <mxCell id="gh" value="GitHub Actions（main へのマージで実行）" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;dashed=1;fillColor=#f6f8fa;strokeColor=#24292f;fontColor=#24292f;fontStyle=1;verticalAlign=top;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="200" y="390" width="660" height="140" as="geometry"/></mxCell>
+        <mxCell id="browser" value="&lt;b&gt;ブラウザ&lt;/b&gt;&lt;br&gt;利用者・宿スタッフ" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1"><mxGeometry x="20" y="150" width="140" height="80" as="geometry"/></mxCell>
+        <mxCell id="web" value="&lt;b&gt;hotel-web&lt;/b&gt;&lt;br&gt;Workers / React Router v7&lt;br&gt;SSR・HttpOnly Cookie に&lt;br&gt;API トークンを保持" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1"><mxGeometry x="220" y="140" width="170" height="100" as="geometry"/></mxCell>
+        <mxCell id="api" value="&lt;b&gt;hotel-api&lt;/b&gt;&lt;br&gt;Worker（前段）&lt;br&gt;コンテナへ転送" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1"><mxGeometry x="485" y="140" width="135" height="100" as="geometry"/></mxCell>
+        <mxCell id="do" value="&lt;b&gt;Durable Object&lt;/b&gt;&lt;br&gt;Container クラス" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1"><mxGeometry x="665" y="110" width="150" height="60" as="geometry"/></mxCell>
+        <mxCell id="app" value="&lt;b&gt;Container&lt;/b&gt;&lt;br&gt;FrankenPHP&lt;br&gt;Laravel 12 / Sanctum" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1"><mxGeometry x="665" y="210" width="150" height="90" as="geometry"/></mxCell>
+        <mxCell id="neon" value="&lt;b&gt;Neon&lt;/b&gt;&lt;br&gt;PostgreSQL 17" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1"><mxGeometry x="920" y="215" width="160" height="80" as="geometry"/></mxCell>
+        <mxCell id="wdeploy" value="&lt;b&gt;web-deploy.yml&lt;/b&gt;&lt;br&gt;npm run build → wrangler deploy" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#24292f;fontSize=11;" vertex="1" parent="1"><mxGeometry x="230" y="440" width="260" height="70" as="geometry"/></mxCell>
+        <mxCell id="adeploy" value="&lt;b&gt;api-deploy.yml&lt;/b&gt;&lt;br&gt;migrate --force → wrangler deploy" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#24292f;fontSize=11;" vertex="1" parent="1"><mxGeometry x="570" y="440" width="260" height="70" as="geometry"/></mxCell>
+        <mxCell id="e0" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1" source="browser" target="web"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e1" value="Service Binding" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1" source="web" target="api"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="fetch" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1" source="api" target="do"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value=":8000" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1" source="do" target="app"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="pooled・TLS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1" source="app" target="neon"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" value="deploy" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=10;dashed=1;" edge="1" parent="1" source="wdeploy" target="web"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" value="deploy（イメージのビルド含む）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=10;dashed=1;" edge="1" parent="1" source="adeploy" target="api"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" value="migrate（direct）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=10;dashed=1;" edge="1" parent="1" source="adeploy" target="neon"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="legend" value="実線: リクエストの経路　破線: デプロイの経路" style="text;html=1;fontSize=11;align=left;" vertex="1" parent="1"><mxGeometry x="20" y="530" width="400" height="20" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
