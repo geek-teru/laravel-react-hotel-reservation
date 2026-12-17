@@ -6,9 +6,12 @@ use Database\Factories\RoomInventoryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * 客室タイプ × 宿泊日の在庫（室数）。
+ *
+ * @property Carbon $stay_date
  */
 class RoomInventory extends Model
 {
