@@ -23,25 +23,27 @@ const requestWithCookie = (url: string, setCookie?: string) =>
 
 describe("safeAdminRedirect", () => {
   it.each([
-    ["/admin", "/admin"],
+    ["/admin", "/admin/dashboard"],
+    ["/admin/dashboard", "/admin/dashboard"],
     [
       "/admin/reservations?from=2027-02-05",
       "/admin/reservations?from=2027-02-05",
     ],
-    ["/admin/login", "/admin"],
-    ["/admin/logout", "/admin"],
-    ["/administrator", "/admin"],
-    ["/mypage", "/admin"],
-    ["//evil.example.com", "/admin"],
-    ["https://evil.example.com/admin", "/admin"],
-    [null, "/admin"],
+    ["/admin/login", "/admin/dashboard"],
+    ["/admin/logout", "/admin/dashboard"],
+    ["/administrator", "/admin/dashboard"],
+    ["/mypage", "/admin/dashboard"],
+    ["//evil.example.com", "/admin/dashboard"],
+    ["https://evil.example.com/admin", "/admin/dashboard"],
+    [null, "/admin/dashboard"],
   ])("%s → %s", (input, expected) => {
     expect(safeAdminRedirect(input)).toBe(expected);
   });
 });
 
 describe("adminLoginPath", () => {
-  it("戻り先が /admin なら付けない", () => {
+  it("戻り先が既定（ダッシュボード）なら付けない", () => {
+    expect(adminLoginPath("/admin/dashboard")).toBe("/admin/login");
     expect(adminLoginPath("/admin")).toBe("/admin/login");
     expect(adminLoginPath()).toBe("/admin/login");
   });

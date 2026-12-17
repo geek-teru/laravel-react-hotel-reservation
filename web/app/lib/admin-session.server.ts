@@ -6,6 +6,10 @@
  * - セッションに入れるのはトークンだけ（スタッフ名・宿名は API の /api/admin/me から取る）
  * - 署名の鍵は会員と同じ SESSION_SECRET（Cookie 名が違うので値は混ざらない）
  *
+ * 注意: path=/admin の Cookie は、React Router が /admin の画面遷移で使うデータ取得の URL
+ * （/admin.data）には送られない（パスの一致は /admin と /admin/〜 だけ）。そのため、
+ * ログインが要る画面は /admin/〜 に置き、/admin ちょうどは /admin/dashboard へのリダイレクトだけにする。
+ *
  * loader / action（サーバー側）からだけ使う。
  */
 import { createCookieSessionStorage, redirect } from "react-router";
@@ -24,7 +28,9 @@ interface AdminSessionData {
 
 export const ADMIN_COOKIE_NAME = "__admin_session";
 export const ADMIN_COOKIE_PATH = "/admin";
-export const ADMIN_HOME = "/admin";
+export const ADMIN_ROOT = "/admin";
+/** ログイン後の既定の戻り先（ダッシュボード） */
+export const ADMIN_HOME = "/admin/dashboard";
 export const ADMIN_LOGIN = "/admin/login";
 
 /** ローカル開発で SESSION_SECRET が未設定のときだけ使う鍵（本番では使わない） */
@@ -70,7 +76,7 @@ export async function getStaffToken(
 }
 
 /**
- * ログイン後に戻す先として使ってよい管理画面のパスか確かめ、だめなら /admin を返す。
+ * ログイン後に戻す先として使ってよい管理画面のパスか確かめ、だめなら /admin/dashboard を返す。
  * サイト内のパス（safeRedirect）のうち /admin 配下だけ許す。ログイン・ログアウト画面へは戻さない。
  */
 export function safeAdminRedirect(
@@ -78,7 +84,7 @@ export function safeAdminRedirect(
 ): string {
   const path = safeRedirect(to, ADMIN_HOME);
   const pathname = path.split(/[?#]/, 1)[0];
-  if (pathname !== ADMIN_HOME && !pathname.startsWith(`${ADMIN_HOME}/`)) {
+  if (!pathname.startsWith(`${ADMIN_ROOT}/`)) {
     return ADMIN_HOME;
   }
   if (pathname === ADMIN_LOGIN || pathname === "/admin/logout") {

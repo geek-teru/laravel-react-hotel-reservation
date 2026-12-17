@@ -14,7 +14,7 @@ import { SITE } from "~/lib/site";
 import type { Route } from "./+types/admin";
 
 /**
- * /admin 配下（ログイン画面を除く）はすべてスタッフだけ。
+ * /admin 配下（ログイン・ログアウトと /admin のリダイレクトを除く）はすべてスタッフだけ。
  * 未ログインは管理画面のログインへ、トークンが失効していればセッションを破棄してログインへ送る。
  */
 export async function loader({ request }: Route.LoaderArgs) {
@@ -33,7 +33,7 @@ export function meta() {
 }
 
 const ADMIN_MENU = [
-  { to: "/admin", label: "ダッシュボード", end: true },
+  { to: "/admin/dashboard", label: "ダッシュボード", end: false },
   { to: "/admin/room-types", label: "客室タイプ", end: false },
   { to: "/admin/plans", label: "プラン", end: false },
   { to: "/admin/calendar", label: "在庫・料金", end: false },

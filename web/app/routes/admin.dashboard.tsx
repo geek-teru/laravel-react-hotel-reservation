@@ -14,7 +14,7 @@ import { ApiError, createApiClient } from "~/lib/api/client";
 import { addDays, todayInTokyo } from "~/lib/search-params";
 import { SITE } from "~/lib/site";
 
-import type { Route } from "./+types/admin._index";
+import type { Route } from "./+types/admin.dashboard";
 
 export function meta() {
   return [

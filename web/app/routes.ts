@@ -1,4 +1,9 @@
-import { type RouteConfig, index, route } from "@react-router/dev/routes";
+import {
+  type RouteConfig,
+  index,
+  layout,
+  route,
+} from "@react-router/dev/routes";
 
 export default [
   index("routes/home.tsx"),
@@ -17,8 +22,12 @@ export default [
     route("reservations", "routes/mypage.reservations.tsx"),
     route("reservations/:code", "routes/mypage.reservations.$code.tsx"),
   ]),
-  // 宿のスタッフ向けの管理画面。ログイン・ログアウトはスタッフ限定のレイアウトの外に置く
+  // 宿のスタッフ向けの管理画面。ログイン・ログアウトはスタッフ限定のレイアウトの外に置く。
+  // スタッフの画面は /admin/〜 に置く（/admin ちょうどはダッシュボードへのリダイレクトだけ）
+  route("admin", "routes/admin.index-redirect.tsx"),
   route("admin/login", "routes/admin.login.tsx"),
   route("admin/logout", "routes/admin.logout.tsx"),
-  route("admin", "routes/admin.tsx", [index("routes/admin._index.tsx")]),
+  layout("routes/admin.tsx", [
+    route("admin/dashboard", "routes/admin.dashboard.tsx"),
+  ]),
 ] satisfies RouteConfig;
