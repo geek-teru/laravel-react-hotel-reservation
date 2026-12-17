@@ -148,6 +148,12 @@ export function todayInTokyo(now: Date = new Date()): string {
   }).format(now);
 }
 
+/** YYYY-MM-DD に days 日足した日付（YYYY-MM-DD） */
+export function addDays(date: string, days: number): string {
+  const time = Date.parse(`${date}T00:00:00Z`);
+  return new Date(time + days * 86_400_000).toISOString().slice(0, 10);
+}
+
 /**
  * ページ送りに出すページ番号。先頭・末尾・現在の前後 1 ページを出し、間は "gap" にする。
  * 例: (5, 10) → [1, "gap", 4, 5, 6, "gap", 10]

@@ -8,6 +8,7 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
   useRouteLoaderData,
 } from "react-router";
 
@@ -44,6 +45,9 @@ export const links: Route.LinksFunction = () => [
  * API に届かないときは未ログインの表示にする（セッションは残す）。
  */
 export async function loader({ request }: Route.LoaderArgs) {
+  // 管理画面（/admin 配下）は会員のヘッダーを出さないので、会員の情報は取らない
+  if (isAdminPath(new URL(request.url).pathname)) return data({ member: null });
+
   const storage = createSessionStorage(env);
   const token = await getUserToken(storage, request);
   if (!token) return data({ member: null });
@@ -65,9 +69,15 @@ export const headers: Route.HeadersFunction = ({ loaderHeaders }) => {
   return cookie ? { "Set-Cookie": cookie } : new Headers();
 };
 
+/** 宿のスタッフ向けの管理画面のパスか（会員向けのヘッダー・フッターを出さない） */
+function isAdminPath(pathname: string): boolean {
+  return pathname === "/admin" || pathname.startsWith("/admin/");
+}
+
 export function Layout({ children }: { children: React.ReactNode }) {
   // エラー画面でも使うので、loader のデータが無いこともある
   const rootData = useRouteLoaderData<typeof loader>("root");
+  const admin = isAdminPath(useLocation().pathname);
   return (
     <html lang="ja">
       <head>
@@ -77,9 +87,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body className="flex min-h-screen flex-col">
-        <Header member={rootData?.member ?? null} />
+        {!admin && <Header member={rootData?.member ?? null} />}
         <div className="flex-1">{children}</div>
-        <Footer />
+        {!admin && <Footer />}
         <ScrollRestoration />
         <Scripts />
       </body>

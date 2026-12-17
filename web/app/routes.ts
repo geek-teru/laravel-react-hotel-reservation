@@ -17,4 +17,8 @@ export default [
     route("reservations", "routes/mypage.reservations.tsx"),
     route("reservations/:code", "routes/mypage.reservations.$code.tsx"),
   ]),
+  // 宿のスタッフ向けの管理画面。ログイン・ログアウトはスタッフ限定のレイアウトの外に置く
+  route("admin/login", "routes/admin.login.tsx"),
+  route("admin/logout", "routes/admin.logout.tsx"),
+  route("admin", "routes/admin.tsx", [index("routes/admin._index.tsx")]),
 ] satisfies RouteConfig;

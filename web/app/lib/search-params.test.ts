@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  addDays,
   canonicalSearch,
   destinationValue,
   nightsBetween,
@@ -156,6 +157,15 @@ describe("todayInTokyo", () => {
   it("日本時間の日付を返す（UTC 15時以降は翌日）", () => {
     expect(todayInTokyo(new Date("2026-12-16T14:59:00Z"))).toBe("2026-12-16");
     expect(todayInTokyo(new Date("2026-12-16T15:00:00Z"))).toBe("2026-12-17");
+  });
+});
+
+describe("addDays", () => {
+  it("月末・年末・うるう年をまたいで日付を足す", () => {
+    expect(addDays("2027-02-05", 1)).toBe("2027-02-06");
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
+    expect(addDays("2027-03-01", -1)).toBe("2027-02-28");
   });
 });
 
