@@ -29,5 +29,12 @@ export default [
   route("admin/logout", "routes/admin.logout.tsx"),
   layout("routes/admin.tsx", [
     route("admin/dashboard", "routes/admin.dashboard.tsx"),
+    route("admin/room-types", "routes/admin.room-types.tsx"),
+    route("admin/room-types/new", "routes/admin.room-types.new.tsx"),
+    route("admin/room-types/:id", "routes/admin.room-types.$id.tsx"),
+    route("admin/plans", "routes/admin.plans.tsx"),
+    route("admin/plans/new", "routes/admin.plans.new.tsx"),
+    route("admin/plans/:id", "routes/admin.plans.$id.tsx"),
+    route("admin/calendar", "routes/admin.calendar.tsx"),
   ]),
 ] satisfies RouteConfig;
