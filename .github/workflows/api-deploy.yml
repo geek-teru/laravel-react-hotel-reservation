@@ -1,0 +1,108 @@
+name: api-deploy
+
+# API（hotel-api）を本番にデプロイする。
+# 1. Neon（direct の接続文字列）に `php artisan migrate --force` を流す
+#    （コンテナは複数・何度も起動するため、マイグレーションはコンテナの起動時ではなくここで流す）
+# 2. api/worker を wrangler deploy する（api/Dockerfile の prod ステージのイメージのビルドと push も wrangler が行う）
+#
+# 必要な secrets: CLOUDFLARE_API_TOKEN、CLOUDFLARE_ACCOUNT_ID、DB_URL_DIRECT
+# Worker のシークレット（APP_KEY、DB_URL）は wrangler secret put で登録済みのものが使われる
+on:
+  push:
+    branches: [main]
+    paths:
+      - "api/**"
+      - ".github/workflows/api-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同じワークフローを並行して走らせない（マイグレーションとデプロイの順序を崩さないため、実行中のものは止めずに待たせる）
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: api
+
+    env:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      # マイグレーションは Neon の direct（pooler を通さない）接続文字列。sslmode=require
+      DB_URL: ${{ secrets.DB_URL_DIRECT }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_pgsql, pgsql, mbstring, intl, bcmath
+          coverage: none
+          tools: composer:v2
+
+      - name: Get composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('api/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: composer install --no-dev --no-interaction --no-progress --prefer-dist
+
+      - name: Prepare .env
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Migrate
+        run: php artisan migrate --force
+
+  deploy:
+    needs: migrate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # mise.toml は .env を読み込む設定なので、CI では .env.example から作っておく
+      - name: Prepare .env
+        run: cp .env.example .env
+
+      - uses: jdx/mise-action@v2 # mise.toml の Node を入れる
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-api-worker-${{ runner.os }}-${{ hashFiles('api/worker/package-lock.json') }}
+          restore-keys: npm-api-worker-${{ runner.os }}-
+
+      - name: Install dependencies
+        working-directory: api/worker
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: api/worker
+        run: npm run typecheck
+
+      # コンテナのイメージは wrangler がランナーの Docker でビルドし、Cloudflare のレジストリへ push する
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: api/worker
+          command: deploy

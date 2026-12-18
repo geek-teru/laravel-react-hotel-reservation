@@ -1,0 +1,63 @@
+name: web-deploy
+
+# 画面（hotel-web）を本番にデプロイする。npm ci → build → wrangler deploy
+# hotel-web は Service Binding で hotel-api を呼ぶので、hotel-api が先にデプロイされている必要がある
+#
+# 必要な secrets: CLOUDFLARE_API_TOKEN、CLOUDFLARE_ACCOUNT_ID
+# Worker のシークレット（SESSION_SECRET）は wrangler secret put で登録済みのものが使われる
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "mise.toml"
+      - ".github/workflows/web-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同じワークフローを並行して走らせない（実行中のデプロイは止めずに待たせる）
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # mise.toml は .env を読み込む設定なので、CI では .env.example から作っておく
+      - name: Prepare .env
+        working-directory: .
+        run: cp .env.example .env
+
+      - uses: jdx/mise-action@v2 # mise.toml の Node を入れる
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: npm ci
+
+      # 本番では API_BASE_URL を設定しない（Service Binding の env.API を使う）。.dev.vars も作らない
+      - name: Build
+        run: npm run build
+
+      # build が出力する .wrangler/deploy/config.json（build/server/wrangler.json への転送）を wrangler deploy が読む
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: web
+          command: deploy
