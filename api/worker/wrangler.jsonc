@@ -1,0 +1,43 @@
+/**
+ * hotel-api: Laravel のコンテナ（Cloudflare Containers）の前段に置く Worker。
+ * リクエストを Durable Object（ApiContainer）経由でコンテナの 8000 番へ転送する。
+ * https://developers.cloudflare.com/containers/
+ *
+ * シークレット（wrangler secret put <名前> --name hotel-api）: APP_KEY、DB_URL（Neon の pooled、sslmode=require）
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hotel-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-08",
+  "observability": {
+    "enabled": true,
+  },
+  // 動作確認（/api/health）のため当面は workers.dev で公開する。
+  // UI（hotel-web）を Service Binding でつないだあと false にして非公開にする
+  "workers_dev": true,
+  "containers": [
+    {
+      "class_name": "ApiContainer",
+      // api/Dockerfile の最後のステージ（prod）をビルドする
+      "image": "../Dockerfile",
+      "image_build_context": "..",
+      "instance_type": "basic",
+      "max_instances": 2,
+    },
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "API_CONTAINER",
+        "class_name": "ApiContainer",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ApiContainer"],
+    },
+  ],
+}
