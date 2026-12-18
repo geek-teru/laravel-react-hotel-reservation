@@ -13,9 +13,9 @@
   "observability": {
     "enabled": true,
   },
-  // 動作確認（/api/health）のため当面は workers.dev で公開する。
-  // UI（hotel-web）を Service Binding でつないだあと false にして非公開にする
-  "workers_dev": true,
+  // 非公開（hotel-web からの Service Binding 専用）。workers.dev とプレビュー URL を出さない
+  "workers_dev": false,
+  "preview_urls": false,
   "containers": [
     {
       "class_name": "ApiContainer",

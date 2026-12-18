@@ -16,8 +16,20 @@ API（`make api-dev`）を起動しておくと、トップに `/api/health` の
 
 `app/lib/api/client.ts` に集約する。loader / action（サーバー側）からだけ呼び、ブラウザからは呼ばない。
 
-- 本番: Service Binding `env.API`
-- ローカル: `env.API_BASE_URL` への fetch
+- ローカル: `env.API_BASE_URL` への fetch（`.dev.vars`。設定されていれば優先する）
+- 本番: Service Binding `env.API` → Worker `hotel-api`（`wrangler.jsonc` の `services`）。hotel-api は workers.dev に公開しない
+
+## 本番デプロイ
+
+Worker 名は `hotel-web`、公開 URL は `https://hotel-web.<サブドメイン>.workers.dev`。
+先に `hotel-api`（`api/worker`）をデプロイし、シークレット `SESSION_SECRET` を登録しておく。
+
+```sh
+npx wrangler secret put SESSION_SECRET   # 初回だけ
+npm run deploy                           # build → wrangler deploy
+```
+
+本番では `API_BASE_URL` を設定しない（設定すると Service Binding ではなくその URL を呼ぶ）。
 
 ## scripts
 
