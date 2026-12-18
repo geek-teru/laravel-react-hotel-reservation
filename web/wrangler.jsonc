@@ -4,13 +4,15 @@
  */
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "hotel-reservation-web",
+  "name": "hotel-web",
   "compatibility_date": "2026-12-08",
   "main": "./workers/app.ts",
   "observability": {
     "enabled": true,
   },
   "upload_source_maps": true,
+  // 公開 URL は workers.dev（https://hotel-web.<サブドメイン>.workers.dev）。独自ドメインは使わない
+  "workers_dev": true,
   /**
    * Smart Placement
    * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
@@ -31,6 +33,16 @@
    * Service Bindings (communicate between multiple Workers)
    * https://developers.cloudflare.com/workers/wrangler/configuration/#service-bindings
    */
-  // API（Laravel）への Service Binding は本番デプロイのストーリーで追加する（binding 名は API）
-  // "services": [  {   "binding": "API",   "service": "<API の Worker 名>"  } ]
+  // API（Laravel）の前段の Worker（api/worker の hotel-api）を呼ぶ。app/lib/api/client.ts の env.API
+  // ローカル（npm run dev）では hotel-api が動いていないため、.dev.vars の API_BASE_URL を優先して使う
+  "services": [
+    {
+      "binding": "API",
+      "service": "hotel-api",
+    },
+  ],
+  /**
+   * Secrets（wrangler secret put <名前> --name hotel-web）
+   * - SESSION_SECRET: Cookie セッションの署名の鍵
+   */
 }
